@@ -1,0 +1,19 @@
+# Runtime database, keys, and secrets (never commit)
+data/
+*.db
+*.sqlite
+*.sqlite3
+.jwt_secret
+.admin_escrow_key
+.env
+.env.*
+
+# Encrypted output artifacts
+*.enc
+*.dec
+*_keyring_backup.json
+
+# Python & Java build artifacts
+__pycache__/
+*.py[cod]
+*.class

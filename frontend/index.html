@@ -1,0 +1,689 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>AEGIS VAULT — AES-256-GCM Encrypted Data &amp; Key Safe</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <!-- Ambient Background Orbs for Glassmorphism Depth -->
+  <div class="ambient-canvas" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+    <div class="grid-overlay"></div>
+  </div>
+
+  <!-- Toast Notification Container -->
+  <div id="toast-container" class="toast-container" aria-live="polite"></div>
+
+  <!-- ==================== AUTH GATE (LOGIN REQUIRED) ==================== -->
+  <section id="auth-screen" class="auth-screen">
+    <div class="auth-shell glass-panel skeuo-bevel">
+      <div class="auth-header">
+        <div class="vault-dial-emblem" aria-hidden="true">
+          <div class="dial-ring">
+            <div class="dial-core">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <rect x="5" y="11" width="14" height="10" rx="2" />
+                <path d="M8 11V7a4 4 0 1 1 8 0v4" />
+                <circle cx="12" cy="16" r="1.5" fill="currentColor" />
+              </svg>
+            </div>
+          </div>
+        </div>
+        <div class="brand-badge">
+          <span class="led led-amber"></span>
+          <span>AES-256-GCM • PBKDF2-SHA256</span>
+        </div>
+        <h1>AEGIS VAULT</h1>
+        <p class="auth-subtitle">Personal Encrypted Data Vault &amp; Hardware-Grade Key Safe. Authenticate to derive your Master Vault Key.</p>
+      </div>
+
+      <div id="auth-tabs" class="segmented-switch" role="tablist">
+        <button id="tab-login" class="seg-btn active" type="button" role="tab" aria-selected="true">Unlock Vault</button>
+        <button id="tab-register" class="seg-btn" type="button" role="tab" aria-selected="false">Create Account</button>
+      </div>
+
+      <!-- First-Time Dynamic Admin Setup Form -->
+      <form id="admin-setup-form" class="auth-form hidden">
+        <div class="info-plate" style="border-color: rgba(245, 158, 11, 0.45); background: rgba(245, 158, 11, 0.12); color: #fde68a;">
+          <strong>First-Time Setup:</strong> No administrator exists yet. Create your dynamic Root Admin account below.
+        </div>
+        <div class="field-group">
+          <label for="setup-username">Admin Username</label>
+          <input id="setup-username" class="skeuo-well" type="text" placeholder="3–32 characters" required minlength="3" maxlength="32" autocomplete="username" />
+        </div>
+        <div class="field-group">
+          <label for="setup-email">Admin Email</label>
+          <input id="setup-email" class="skeuo-well" type="email" placeholder="admin@yourdomain.com" required autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="setup-password">Admin Master Password (min 8 chars)</label>
+          <div class="input-with-action">
+            <input id="setup-password" class="skeuo-well" type="password" placeholder="Choose a strong master password" required minlength="8" autocomplete="new-password" />
+            <button type="button" class="icon-btn toggle-vis" data-target="setup-password" title="Show/Hide Password">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="tactile-btn btn-primary btn-full">
+          <span class="btn-shine"></span>
+          <span>🛡️ Initialize Admin &amp; Enter Portal</span>
+        </button>
+      </form>
+
+      <!-- Login Form -->
+      <form id="login-form" class="auth-form">
+        <div class="field-group">
+          <label for="login-identifier">Username or Email</label>
+          <input id="login-identifier" class="skeuo-well" type="text" placeholder="e.g. abhishek or user@domain.com" required autocomplete="username" />
+        </div>
+        <div class="field-group">
+          <label for="login-password">Master Password</label>
+          <div class="input-with-action">
+            <input id="login-password" class="skeuo-well" type="password" placeholder="Enter your master password" required autocomplete="current-password" />
+            <button type="button" class="icon-btn toggle-vis" data-target="login-password" title="Show/Hide Password">👁</button>
+          </div>
+        </div>
+        <button type="submit" class="tactile-btn btn-primary btn-full">
+          <span class="btn-shine"></span>
+          <span>Unlock &amp; Enter Vault</span>
+        </button>
+      </form>
+
+      <!-- Register Form -->
+      <form id="register-form" class="auth-form hidden">
+        <div class="field-group">
+          <label for="reg-username">Username</label>
+          <input id="reg-username" class="skeuo-well" type="text" placeholder="3–32 characters" required minlength="3" maxlength="32" autocomplete="username" />
+        </div>
+        <div class="field-group">
+          <label for="reg-email">Email Address</label>
+          <input id="reg-email" class="skeuo-well" type="email" placeholder="you@example.com" required autocomplete="email" />
+        </div>
+        <div class="field-group">
+          <label for="reg-password">Master Password (min 8 chars)</label>
+          <div class="input-with-action">
+            <input id="reg-password" class="skeuo-well" type="password" placeholder="Strong master password" required minlength="8" autocomplete="new-password" />
+            <button type="button" class="icon-btn toggle-vis" data-target="reg-password" title="Show/Hide Password">👁</button>
+          </div>
+        </div>
+        <div class="info-plate">
+          Your Master Password derives an in-session 256-bit Master Vault Key that encrypts every key stored in your Key Safe.
+        </div>
+        <button type="submit" class="tactile-btn btn-primary btn-full">
+          <span class="btn-shine"></span>
+          <span>Initialize Personal Vault</span>
+        </button>
+      </form>
+    </div>
+  </section>
+
+  <!-- ==================== MAIN APPLICATION SHELL ==================== -->
+  <div id="app-shell" class="app-shell hidden">
+    <!-- Left Frosted + Metallic Sidebar -->
+    <aside class="sidebar glass-panel skeuo-bevel">
+      <div class="sidebar-brand">
+        <div class="mini-dial">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <rect x="5" y="11" width="14" height="10" rx="2" />
+            <path d="M8 11V7a4 4 0 1 1 8 0v4" />
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">AEGIS VAULT</div>
+          <div class="brand-sub">AES-256-GCM Engine</div>
+        </div>
+      </div>
+
+      <nav class="nav-menu" aria-label="Primary Navigation">
+        <button class="nav-item active" data-view="dashboard">
+          <span class="nav-icon">◈</span>
+          <span>Overview</span>
+        </button>
+        <button class="nav-item" data-view="encrypt">
+          <span class="nav-icon">🔒</span>
+          <span>Encrypt &amp; Save</span>
+        </button>
+        <button class="nav-item" data-view="vault">
+          <span class="nav-icon">🗄️</span>
+          <span>Data Vault</span>
+          <span id="nav-vault-count" class="nav-pill">0</span>
+        </button>
+        <button class="nav-item" data-view="keysafe">
+          <span class="nav-icon">🗝️</span>
+          <span>Key Safe</span>
+          <span id="nav-key-count" class="nav-pill">0</span>
+        </button>
+        <button class="nav-item" data-view="decrypt">
+          <span class="nav-icon">🔓</span>
+          <span>Decrypt Workbench</span>
+        </button>
+        <button class="nav-item" data-view="audit">
+          <span class="nav-icon">📜</span>
+          <span>Security Log</span>
+        </button>
+        <div id="nav-admin-section" class="admin-nav-divider hidden">
+          <div class="admin-nav-label"><span class="led led-amber"></span> ADMIN COMMAND</div>
+          <button class="nav-item nav-item-admin" data-view="admin">
+            <span class="nav-icon">🛡️</span>
+            <span>Admin Portal</span>
+          </button>
+        </div>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="user-plate skeuo-well">
+          <div class="user-avatar" id="user-avatar">A</div>
+          <div class="user-meta">
+            <div id="user-display-name" class="user-name">User</div>
+            <div class="user-status"><span class="led led-green"></span> Vault Unlocked</div>
+          </div>
+        </div>
+        <button id="logout-btn" class="tactile-btn btn-danger btn-full">
+          <span>Lock &amp; Sign Out</span>
+        </button>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <main class="main-workspace">
+      <header class="topbar glass-panel skeuo-bevel">
+        <div class="topbar-left">
+          <h2 id="view-title">Vault Overview</h2>
+          <p id="view-subtitle">Real-time status of your encrypted data &amp; key safe</p>
+        </div>
+        <div class="topbar-right">
+          <div class="hardware-badge">
+            <span class="led led-green"></span>
+            <span>AESGCMv1 • 256-BIT</span>
+          </div>
+          <button id="quick-encrypt-btn" class="tactile-btn btn-primary btn-sm">+ New Encryption</button>
+        </div>
+      </header>
+
+      <!-- VIEW 1: DASHBOARD -->
+      <section id="view-dashboard" class="view-pane">
+        <div class="stats-grid">
+          <div class="stat-card glass-panel skeuo-bevel">
+            <div class="stat-label">Encrypted Vault Items</div>
+            <div id="stat-total-items" class="stat-value">0</div>
+            <div class="stat-foot">All data types protected</div>
+          </div>
+          <div class="stat-card glass-panel skeuo-bevel">
+            <div class="stat-label">Keys in Key Safe</div>
+            <div id="stat-total-keys" class="stat-value">0</div>
+            <div class="stat-foot">Encrypted with Master Key</div>
+          </div>
+          <div class="stat-card glass-panel skeuo-bevel">
+            <div class="stat-label">Protected Data Volume</div>
+            <div id="stat-total-bytes" class="stat-value">0 B</div>
+            <div class="stat-foot">Zero plaintext stored</div>
+          </div>
+          <div class="stat-card glass-panel skeuo-bevel">
+            <div class="stat-label">Cipher Standard</div>
+            <div class="stat-value cipher-badge">AES-256</div>
+            <div class="stat-foot">GCM + PBKDF2 (200k iters)</div>
+          </div>
+        </div>
+
+        <div class="dashboard-split">
+          <div class="glass-panel skeuo-bevel panel-pad">
+            <div class="panel-head">
+              <h3>Supported Data Types</h3>
+              <span class="muted">Click any type to encrypt</span>
+            </div>
+            <div class="datatype-grid" id="dashboard-datatypes"></div>
+          </div>
+
+          <div class="glass-panel skeuo-bevel panel-pad">
+            <div class="panel-head">
+              <h3>Recent Security Activity</h3>
+              <button class="link-btn" data-jump="audit">View All →</button>
+            </div>
+            <div id="dashboard-recent-logs" class="mini-log-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 2: ENCRYPT & SAVE -->
+      <section id="view-encrypt" class="view-pane hidden">
+        <div class="glass-panel skeuo-bevel panel-pad">
+          <div class="panel-head">
+            <h3>Universal AES-256-GCM Encryptor</h3>
+            <span class="hardware-badge"><span class="led led-cyan"></span> Ready to Seal</span>
+          </div>
+
+          <div class="field-group">
+            <label>1. Select Data Type</label>
+            <div class="type-selector" id="encrypt-type-selector">
+              <button type="button" class="type-chip active" data-type="text">📝 Plain Text</button>
+              <button type="button" class="type-chip" data-type="note">🗒️ Secure Note</button>
+              <button type="button" class="type-chip" data-type="credentials">🔑 Credentials / .env</button>
+              <button type="button" class="type-chip" data-type="json">🧩 JSON / Config</button>
+              <button type="button" class="type-chip" data-type="document">📄 Document</button>
+              <button type="button" class="type-chip" data-type="image">🖼️ Image</button>
+              <button type="button" class="type-chip" data-type="audio">🎵 Audio</button>
+              <button type="button" class="type-chip" data-type="video">🎬 Video</button>
+              <button type="button" class="type-chip" data-type="archive">📦 Archive</button>
+              <button type="button" class="type-chip" data-type="binary">💾 Any File / Binary</button>
+            </div>
+          </div>
+
+          <form id="encrypt-form" class="encrypt-form-grid">
+            <div class="form-col">
+              <div class="field-group">
+                <label for="enc-title">Item Title / Name</label>
+                <input id="enc-title" class="skeuo-well" type="text" placeholder="e.g. Production API Keys or Passport Scan" required />
+              </div>
+
+              <!-- Text / Structured Data Input -->
+              <div id="enc-text-panel" class="field-group">
+                <label for="enc-plaintext" id="enc-text-label">Data Content</label>
+                <textarea id="enc-plaintext" class="skeuo-well code-area" rows="8" placeholder="Enter sensitive text, notes, JSON, or credentials to encrypt..."></textarea>
+              </div>
+
+              <!-- File Dropzone Input -->
+              <div id="enc-file-panel" class="field-group hidden">
+                <label>Upload File (Up to 50 MB)</label>
+                <div id="enc-dropzone" class="dropzone skeuo-well">
+                  <input id="enc-file-input" type="file" hidden />
+                  <div class="dropzone-icon">⬆️</div>
+                  <div id="enc-file-label" class="dropzone-text">Drag &amp; drop any file here, or <strong>click to browse</strong></div>
+                  <div id="enc-file-meta" class="dropzone-meta">Supports PDF, DOCX, PNG, JPG, MP3, MP4, ZIP, and any binary</div>
+                </div>
+              </div>
+
+              <div class="field-group">
+                <label for="enc-tags">Tags (optional, comma-separated)</label>
+                <input id="enc-tags" class="skeuo-well" type="text" placeholder="e.g. finance, backup, personal" />
+              </div>
+            </div>
+
+            <div class="form-col">
+              <div class="key-box glass-inset">
+                <div class="panel-head">
+                  <h4>2. Encryption Key</h4>
+                  <button type="button" id="enc-gen-key-btn" class="tactile-btn btn-sm">⚡ Generate Strong Key</button>
+                </div>
+
+                <div class="field-group">
+                  <label for="enc-key-source">Key Source</label>
+                  <select id="enc-key-source" class="skeuo-well">
+                    <option value="manual">Enter / Generate New Key</option>
+                    <option value="safe">Use Saved Key from Key Safe</option>
+                  </select>
+                </div>
+
+                <div id="enc-manual-key-group" class="field-group">
+                  <label for="enc-password">Encryption Key / Passphrase</label>
+                  <div class="input-with-action">
+                    <input id="enc-password" class="skeuo-well" type="password" placeholder="Enter strong passphrase or generate one" />
+                    <button type="button" class="icon-btn toggle-vis" data-target="enc-password">👁</button>
+                  </div>
+
+                  <label class="skeuo-switch-row">
+                    <input type="checkbox" id="enc-save-key-check" checked />
+                    <span class="skeuo-switch"></span>
+                    <span>Save this decryption key safely in my <strong>Key Safe</strong></span>
+                  </label>
+
+                  <div id="enc-key-label-wrap" class="field-group" style="margin-top:10px;">
+                    <label for="enc-key-label">Key Safe Label</label>
+                    <input id="enc-key-label" class="skeuo-well" type="text" placeholder="e.g. Key for Passport Scan" />
+                  </div>
+                </div>
+
+                <div id="enc-safe-key-group" class="field-group hidden">
+                  <label for="enc-safe-select">Select Key from Key Safe</label>
+                  <select id="enc-safe-select" class="skeuo-well"></select>
+                </div>
+              </div>
+
+              <div class="key-box glass-inset">
+                <h4>3. Storage Destination</h4>
+                <label class="skeuo-switch-row">
+                  <input type="checkbox" id="enc-save-vault-check" checked />
+                  <span class="skeuo-switch"></span>
+                  <span>Save encrypted item to my <strong>Data Vault</strong></span>
+                </label>
+              </div>
+
+              <button type="submit" class="tactile-btn btn-primary btn-full">
+                <span class="btn-shine"></span>
+                <span>🔒 Encrypt Data Now</span>
+              </button>
+            </div>
+          </form>
+
+          <!-- Result Output -->
+          <div id="enc-result-box" class="result-box glass-inset hidden">
+            <div class="panel-head">
+              <h4>Encryption Complete (AESGCMv1)</h4>
+              <div class="row-actions">
+                <button type="button" id="enc-copy-b64-btn" class="tactile-btn btn-sm">📋 Copy Base64</button>
+                <button type="button" id="enc-download-btn" class="tactile-btn btn-sm">⬇️ Download .enc</button>
+              </div>
+            </div>
+            <div id="enc-result-meta" class="muted" style="margin-bottom:8px;"></div>
+            <textarea id="enc-result-b64" class="skeuo-well code-area" rows="4" readonly></textarea>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 3: DATA VAULT -->
+      <section id="view-vault" class="view-pane hidden">
+        <div class="glass-panel skeuo-bevel panel-pad">
+          <div class="vault-toolbar">
+            <div class="search-wrap">
+              <input id="vault-search" class="skeuo-well" type="search" placeholder="Search encrypted items by title, filename, or tag..." />
+            </div>
+            <select id="vault-filter-type" class="skeuo-well filter-select">
+              <option value="all">All Data Types</option>
+              <option value="text">Plain Text</option>
+              <option value="note">Secure Notes</option>
+              <option value="credentials">Credentials / .env</option>
+              <option value="json">JSON / Config</option>
+              <option value="document">Documents</option>
+              <option value="image">Images</option>
+              <option value="audio">Audio</option>
+              <option value="video">Video</option>
+              <option value="archive">Archives</option>
+              <option value="binary">Binary / Other</option>
+            </select>
+          </div>
+
+          <div id="vault-list" class="vault-grid"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 4: KEY SAFE -->
+      <section id="view-keysafe" class="view-pane hidden">
+        <div class="keysafe-layout">
+          <div class="glass-panel skeuo-bevel panel-pad">
+            <div class="panel-head">
+              <h3>Store New Decryption Key</h3>
+              <span class="hardware-badge"><span class="led led-green"></span> Master-Key Encrypted</span>
+            </div>
+            <form id="add-key-form" class="stack-form">
+              <div class="field-group">
+                <label for="ks-label">Key Label / Alias</label>
+                <input id="ks-label" class="skeuo-well" type="text" placeholder="e.g. Tax Return 2026 Key" required />
+              </div>
+              <div class="field-group">
+                <label for="ks-category">Category</label>
+                <select id="ks-category" class="skeuo-well">
+                  <option value="general">General</option>
+                  <option value="document">Documents</option>
+                  <option value="credentials">Credentials</option>
+                  <option value="media">Media (Image/Audio/Video)</option>
+                  <option value="archive">Archives &amp; Backups</option>
+                </select>
+              </div>
+              <div class="field-group">
+                <label for="ks-secret">Decryption Key / Passphrase</label>
+                <div class="input-with-action">
+                  <input id="ks-secret" class="skeuo-well" type="password" placeholder="Enter or generate key" required />
+                  <button type="button" class="icon-btn toggle-vis" data-target="ks-secret">👁</button>
+                </div>
+                <div class="row-actions" style="margin-top:8px;">
+                  <button type="button" class="tactile-btn btn-xs gen-mode-btn" data-mode="passphrase">🎲 Passphrase</button>
+                  <button type="button" class="tactile-btn btn-xs gen-mode-btn" data-mode="hex">🔢 256-bit Hex</button>
+                  <button type="button" class="tactile-btn btn-xs gen-mode-btn" data-mode="password">🔐 Random 24-Char</button>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="ks-notes">Notes (optional)</label>
+                <textarea id="ks-notes" class="skeuo-well" rows="2" placeholder="Where this key is used..."></textarea>
+              </div>
+              <button type="submit" class="tactile-btn btn-primary btn-full">
+                <span>🗝️ Lock Key into Key Safe</span>
+              </button>
+            </form>
+          </div>
+
+          <div class="glass-panel skeuo-bevel panel-pad">
+            <div class="panel-head">
+              <h3>Saved Decryption Keys</h3>
+              <button id="export-keyring-btn" class="tactile-btn btn-sm">📤 Export Encrypted Keyring</button>
+            </div>
+            <div id="keysafe-list" class="keysafe-grid"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 5: DECRYPT WORKBENCH -->
+      <section id="view-decrypt" class="view-pane hidden">
+        <div class="glass-panel skeuo-bevel panel-pad">
+          <div class="panel-head">
+            <h3>Decrypt External File or Base64 Blob</h3>
+            <span class="muted">Compatible with AESGCMv1 (.enc &amp; CLI)</span>
+          </div>
+
+          <form id="workbench-decrypt-form" class="encrypt-form-grid">
+            <div class="form-col">
+              <div class="field-group">
+                <label>Upload .enc File (optional)</label>
+                <div id="wb-dropzone" class="dropzone skeuo-well">
+                  <input id="wb-file-input" type="file" hidden />
+                  <div class="dropzone-icon">🔓</div>
+                  <div id="wb-file-label" class="dropzone-text">Drop an <code>.enc</code> file here or <strong>click to browse</strong></div>
+                </div>
+              </div>
+              <div class="field-group">
+                <label for="wb-b64-input">Or Paste Base64 AESGCMv1 Ciphertext</label>
+                <textarea id="wb-b64-input" class="skeuo-well code-area" rows="5" placeholder="Paste base64 blob from CLI or Encrypt Workbench..."></textarea>
+              </div>
+            </div>
+
+            <div class="form-col">
+              <div class="key-box glass-inset">
+                <h4>Decryption Key</h4>
+                <div class="field-group">
+                  <label for="wb-key-source">Key Source</label>
+                  <select id="wb-key-source" class="skeuo-well">
+                    <option value="safe">Select from Key Safe</option>
+                    <option value="manual">Enter Key Manually</option>
+                  </select>
+                </div>
+                <div id="wb-safe-group" class="field-group">
+                  <label for="wb-safe-select">Saved Key</label>
+                  <select id="wb-safe-select" class="skeuo-well"></select>
+                </div>
+                <div id="wb-manual-group" class="field-group hidden">
+                  <label for="wb-password">Passphrase / Key</label>
+                  <input id="wb-password" class="skeuo-well" type="password" placeholder="Enter decryption key" />
+                </div>
+              </div>
+
+              <button type="submit" class="tactile-btn btn-primary btn-full">
+                <span>🔓 Decrypt Payload</span>
+              </button>
+            </div>
+          </form>
+
+          <div id="wb-result-box" class="result-box glass-inset hidden">
+            <div class="panel-head">
+              <h4>Decrypted Output</h4>
+              <button type="button" id="wb-download-btn" class="tactile-btn btn-sm">⬇️ Download Decrypted File</button>
+            </div>
+            <div id="wb-preview-area"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW 6: AUDIT LOG -->
+      <section id="view-audit" class="view-pane hidden">
+        <div class="glass-panel skeuo-bevel panel-pad">
+          <div class="panel-head">
+            <h3>Security &amp; Vault Audit Trail</h3>
+            <button id="refresh-audit-btn" class="tactile-btn btn-sm">↻ Refresh</button>
+          </div>
+          <div id="audit-log-table" class="audit-list"></div>
+        </div>
+      </section>
+
+      <!-- VIEW 7: ADMIN PORTAL -->
+      <section id="view-admin" class="view-pane hidden">
+        <div class="glass-panel skeuo-bevel panel-pad">
+          <div class="panel-head">
+            <div>
+              <h3>🛡️ Global Administrator Command Portal</h3>
+              <p class="muted">Full system monitoring, user governance, escrow key access, and global vault control</p>
+            </div>
+            <div class="row-actions">
+              <span class="hardware-badge"><span class="led led-amber"></span> ROOT CLEARANCE</span>
+              <button id="admin-refresh-all-btn" class="tactile-btn btn-sm">↻ Refresh Telemetry</button>
+            </div>
+          </div>
+
+          <div class="admin-subtabs" role="tablist">
+            <button type="button" class="seg-btn active" data-admin-tab="overview">📊 Global Monitor</button>
+            <button type="button" class="seg-btn" data-admin-tab="users">👥 Users &amp; Roles</button>
+            <button type="button" class="seg-btn" data-admin-tab="vault">🗄️ All Vault Data</button>
+            <button type="button" class="seg-btn" data-admin-tab="keys">🗝️ All Key Safe</button>
+            <button type="button" class="seg-btn" data-admin-tab="audit">📜 Global Audit</button>
+          </div>
+
+          <!-- Admin Tab 1: Overview -->
+          <div id="admin-tab-overview" class="admin-tab-pane">
+            <div class="stats-grid">
+              <div class="stat-card glass-inset">
+                <div class="stat-label">Total Users</div>
+                <div id="adm-stat-users" class="stat-value">0</div>
+                <div id="adm-stat-users-sub" class="stat-foot">0 active • 0 admins</div>
+              </div>
+              <div class="stat-card glass-inset">
+                <div class="stat-label">Global Vault Items</div>
+                <div id="adm-stat-items" class="stat-value">0</div>
+                <div class="stat-foot">Across all accounts</div>
+              </div>
+              <div class="stat-card glass-inset">
+                <div class="stat-label">Global Key Safe</div>
+                <div id="adm-stat-keys" class="stat-value">0</div>
+                <div class="stat-foot">Escrow-protected keys</div>
+              </div>
+              <div class="stat-card glass-inset">
+                <div class="stat-label">Total Encrypted Volume</div>
+                <div id="adm-stat-bytes" class="stat-value">0 B</div>
+                <div id="adm-stat-logs" class="stat-foot">0 audit events</div>
+              </div>
+            </div>
+
+            <div class="glass-inset" style="margin-top:16px;">
+              <h4 style="margin-bottom:12px;">Global Storage by Data Type</h4>
+              <div id="adm-type-breakdown" class="datatype-grid"></div>
+            </div>
+          </div>
+
+          <!-- Admin Tab 2: Users -->
+          <div id="admin-tab-users" class="admin-tab-pane hidden">
+            <div class="glass-inset" style="margin-bottom:16px;">
+              <h4 style="margin-bottom:10px;">Provision New User / Admin</h4>
+              <form id="admin-create-user-form" class="admin-inline-form">
+                <input id="adm-new-username" class="skeuo-well" type="text" placeholder="Username (3-32)" required minlength="3" />
+                <input id="adm-new-email" class="skeuo-well" type="email" placeholder="Email address" required />
+                <input id="adm-new-password" class="skeuo-well" type="password" placeholder="Password (min 8)" required minlength="8" />
+                <select id="adm-new-role" class="skeuo-well">
+                  <option value="user">Standard User</option>
+                  <option value="admin">Administrator</option>
+                </select>
+                <button type="submit" class="tactile-btn btn-primary btn-sm">+ Create Account</button>
+              </form>
+            </div>
+            <div id="adm-users-list" class="admin-table-wrap"></div>
+          </div>
+
+          <!-- Admin Tab 3: All Vault Data -->
+          <div id="admin-tab-vault" class="admin-tab-pane hidden">
+            <div class="vault-toolbar">
+              <select id="adm-vault-user-filter" class="skeuo-well filter-select">
+                <option value="">All Users</option>
+              </select>
+              <select id="adm-vault-type-filter" class="skeuo-well filter-select">
+                <option value="all">All Data Types</option>
+                <option value="text">Plain Text</option>
+                <option value="note">Secure Notes</option>
+                <option value="credentials">Credentials / .env</option>
+                <option value="json">JSON / Config</option>
+                <option value="document">Documents</option>
+                <option value="image">Images</option>
+                <option value="audio">Audio</option>
+                <option value="video">Video</option>
+                <option value="archive">Archives</option>
+                <option value="binary">Binary</option>
+              </select>
+            </div>
+            <div id="adm-vault-list" class="vault-grid"></div>
+          </div>
+
+          <!-- Admin Tab 4: All Key Safe -->
+          <div id="admin-tab-keys" class="admin-tab-pane hidden">
+            <div class="vault-toolbar">
+              <select id="adm-keys-user-filter" class="skeuo-well filter-select">
+                <option value="">All Users</option>
+              </select>
+            </div>
+            <div id="adm-keys-list" class="keysafe-grid"></div>
+          </div>
+
+          <!-- Admin Tab 5: Global Audit -->
+          <div id="admin-tab-audit" class="admin-tab-pane hidden">
+            <div class="vault-toolbar">
+              <select id="adm-audit-user-filter" class="skeuo-well filter-select">
+                <option value="">All Users</option>
+              </select>
+              <input id="adm-audit-search" class="skeuo-well" type="search" placeholder="Filter by action, target, or details..." />
+            </div>
+            <div id="adm-audit-list" class="audit-list"></div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==================== VAULT DECRYPT MODAL ==================== -->
+  <div id="decrypt-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true">
+    <div class="modal-card glass-panel skeuo-bevel">
+      <div class="panel-head">
+        <div>
+          <h3 id="modal-item-title">Decrypt Vault Item</h3>
+          <div id="modal-item-meta" class="muted"></div>
+        </div>
+        <button id="modal-close-btn" class="icon-btn" type="button">✕</button>
+      </div>
+
+      <div id="modal-unlock-section" class="stack-form">
+        <div class="field-group">
+          <label for="modal-key-source">Decryption Key Source</label>
+          <select id="modal-key-source" class="skeuo-well">
+            <option value="safe">Use Saved Key from Key Safe</option>
+            <option value="manual">Enter Key Manually</option>
+          </select>
+        </div>
+        <div id="modal-safe-group" class="field-group">
+          <label for="modal-safe-select">Saved Key</label>
+          <select id="modal-safe-select" class="skeuo-well"></select>
+        </div>
+        <div id="modal-manual-group" class="field-group hidden">
+          <label for="modal-password">Decryption Key / Password</label>
+          <input id="modal-password" class="skeuo-well" type="password" placeholder="Enter decryption password" />
+        </div>
+        <button id="modal-decrypt-btn" type="button" class="tactile-btn btn-primary btn-full">
+          <span>🔓 Decrypt &amp; Preview</span>
+        </button>
+      </div>
+
+      <div id="modal-preview-section" class="hidden">
+        <div class="panel-head" style="margin-top:12px;">
+          <span class="hardware-badge"><span class="led led-green"></span> Verified &amp; Decrypted</span>
+          <button id="modal-download-plain-btn" type="button" class="tactile-btn btn-sm">⬇️ Download Decrypted</button>
+        </div>
+        <div id="modal-preview-content" class="preview-stage skeuo-well"></div>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
